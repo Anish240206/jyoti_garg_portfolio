@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jyoti Garg — Virtual 3D Art Museum</title>
+    <meta
+      name="description"
+      content="Walk through a 3D virtual art museum celebrating the works of Jyoti Garg — Pencil, Charcoal, Acrylic & Oil on Canvas."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="museum-root">
+      <canvas id="museum-canvas" aria-label="3D Virtual Art Museum"></canvas>
+
+      <!-- Subtle center reticle when hovering interactive objects -->
+      <div id="reticle" class="reticle" aria-hidden="true">
+        <span class="reticle-dot"></span>
+        <span id="reticle-label" class="reticle-label">Inspect</span>
+      </div>
+
+      <!-- Top Museum Header Bar -->
+      <header id="hud-top" class="hud-top hidden">
+        <div class="hud-brand">
+          <span class="brand-crest">JG</span>
+          <div class="brand-text">
+            <span class="brand-title">Jyoti Garg</span>
+            <span id="wing-indicator" class="brand-subtitle">Entrance Atrium · About the Artist</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-artist-bio" class="hud-btn" title="About the Artist">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 20c1.6-3.6 4.5-5 8-5s6.4 1.4 8 5" />
+            </svg>
+            <span>Artist</span>
+          </button>
+          <button id="btn-map" class="hud-btn" title="Museum Floor Plan (M)">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z" />
+              <path d="M9 4v14M15 6v14" />
+            </svg>
+            <span>Floor Map</span>
+          </button>
+          <button id="btn-audio" class="hud-btn" title="Toggle Ambient Gallery Sound">
+            <svg id="icon-audio-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M11 5L6 9H2v6h4l5 4V5z" />
+              <path d="M22 9l-6 6M16 9l6 6" />
+            </svg>
+            <svg id="icon-audio-on" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M11 5L6 9H2v6h4l5 4V5z" />
+              <path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13" />
+            </svg>
+            <span id="audio-label">Sound Off</span>
+          </button>
+          <button id="btn-help" class="hud-btn icon-only" title="Controls & Help (?)">?</button>
+        </div>
+      </header>
+
+      <!-- Bottom Guided Tour & Controls Dock -->
+      <nav id="hud-bottom" class="hud-bottom hidden" aria-label="Museum Tour Navigation">
+        <div class="tour-dock">
+          <button id="btn-prev-stop" class="tour-arrow" title="Previous Stop ([ or Left)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+
+          <button id="btn-current-stop" class="tour-stop-readout" title="Inspect Current Exhibit">
+            <span id="tour-stop-index" class="tour-index">ATRIUM</span>
+            <span id="tour-stop-title" class="tour-title">About Jyoti Garg</span>
+          </button>
+
+          <button id="btn-next-stop" class="tour-arrow" title="Next Stop (] or Space)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </button>
+
+          <div class="dock-divider"></div>
+
+          <button id="btn-autotour" class="tour-pill" title="Toggle Auto-Walk Guided Tour">
+            <span id="autotour-dot" class="pulse-dot"></span>
+            <span id="autotour-label">Auto Tour</span>
+          </button>
+        </div>
+
+        <div class="controls-hint">
+          <span><strong>WASD / Arrows</strong> Walk</span>
+          <span>·</span>
+          <span><strong>Drag</strong> Look Around</span>
+          <span>·</span>
+          <span><strong>Click Floor</strong> Move</span>
+          <span>·</span>
+          <span><strong>Click Art</strong> Inspect</span>
+        </div>
+      </nav>
+
+      <!-- Proximity Prompt Banner when standing near an artwork -->
+      <div id="proximity-banner" class="proximity-banner hidden">
+        <div class="proximity-meta">
+          <span id="proximity-medium" class="proximity-medium">ACRYLIC ON CANVAS</span>
+          <strong id="proximity-title">Resilience in Bloom</strong>
+        </div>
+        <button id="btn-proximity-inspect" class="proximity-btn">Read Plaque &amp; Poem</button>
+      </div>
+
+      <!-- Mobile Touch Controls (shown on touch devices) -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <div class="touch-pad" id="touch-move-pad">
+          <button data-dir="forward" aria-label="Walk Forward">▲</button>
+          <div class="touch-pad-mid">
+            <button data-dir="left" aria-label="Strafe Left">◀</button>
+            <button data-dir="right" aria-label="Strafe Right">▶</button>
+          </div>
+          <button data-dir="backward" aria-label="Walk Backward">▼</button>
+        </div>
+      </div>
+
+      <!-- Welcome / Entrance Overlay -->
+      <section id="welcome-overlay" class="welcome-overlay" aria-label="Museum Entrance">
+        <div class="welcome-backdrop"></div>
+        <div class="welcome-card">
+          <div class="welcome-ribbon"></div>
+          <div class="welcome-content">
+            <div class="welcome-eyebrow">CURATED VIRTUAL EXHIBITION</div>
+            <h1 class="welcome-title">The Jyoti Garg Museum</h1>
+            <p class="welcome-mediums">
+              Pencil Art &nbsp;·&nbsp; Charcoal Art &nbsp;·&nbsp; Acrylic on Canvas &nbsp;·&nbsp; Oil on Canvas
+            </p>
+            <p class="welcome-desc">
+              Step inside the atrium to discover the story of an Agriculture Engineer turned fine artist—then
+              stroll down two curated wings showcasing 13 original works paired with her reflective poetry.
+            </p>
+
+            <div class="welcome-stats">
+              <div class="stat-item">
+                <span class="stat-val">13</span>
+                <span class="stat-lbl">Exhibits</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-val">2</span>
+                <span class="stat-lbl">Gallery Wings</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-val">4</span>
+                <span class="stat-lbl">Mediums</span>
+              </div>
+            </div>
+
+            <div class="welcome-actions">
+              <button id="btn-enter-free" class="btn-primary">
+                <span>Enter the Museum</span>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </button>
+              <button id="btn-enter-tour" class="btn-secondary">
+                <span>Start Guided Tour</span>
+              </button>
+            </div>
+
+            <div class="welcome-footer">
+              <span>WASD / Arrow keys to walk &nbsp;·&nbsp; Drag to look &nbsp;·&nbsp; Click any painting or floor tile</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Artwork / Exhibit Inspection Modal -->
+      <aside id="inspect-modal" class="inspect-modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="inspect-backdrop" id="inspect-backdrop"></div>
+        <div class="inspect-panel">
+          <button id="btn-close-modal" class="modal-close" aria-label="Close Exhibit View">✕</button>
+
+          <div class="inspect-gallery-view">
+            <div id="modal-image-stage" class="modal-image-stage">
+              <img id="modal-main-image" src="" alt="" />
+            </div>
+            <div id="modal-triptych-strip" class="modal-triptych-strip hidden"></div>
+            <div class="zoom-hint">Click artwork to toggle detail zoom</div>
+          </div>
+
+          <div class="inspect-plaque">
+            <div class="plaque-header">
+              <span id="modal-wing" class="plaque-wing">WING I · PIGMENT &amp; AWAKENING</span>
+              <span id="modal-number" class="plaque-number">01 / 13</span>
+            </div>
+
+            <h2 id="modal-title" class="plaque-title">Resilience in Bloom</h2>
+
+            <div class="plaque-specs">
+              <div class="spec-row">
+                <span class="spec-label">Medium</span>
+                <span id="modal-medium" class="spec-value">Acrylic on Canvas</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">Dimensions</span>
+                <span id="modal-size" class="spec-value">18" × 24"</span>
+              </div>
+            </div>
+
+            <div class="plaque-section">
+              <h3>Curatorial Note</h3>
+              <p id="modal-concept" class="plaque-concept"></p>
+            </div>
+
+            <div id="modal-poem-box" class="plaque-poem-box">
+              <span class="poem-quote-mark">“</span>
+              <p id="modal-poem" class="plaque-poem"></p>
+            </div>
+
+            <div class="plaque-actions">
+              <button id="btn-modal-prev" class="modal-nav-btn">← Previous Work</button>
+              <button id="btn-modal-next" class="modal-nav-btn">Next Work →</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Artist Biography & Contact Modal -->
+      <aside id="artist-modal" class="artist-modal hidden" role="dialog" aria-modal="true" aria-labelledby="artist-modal-name">
+        <div class="inspect-backdrop" id="artist-backdrop"></div>
+        <div class="artist-card">
+          <button id="btn-close-artist" class="modal-close" aria-label="Close Artist Biography">✕</button>
+          <div class="artist-card-accent"></div>
+          <div class="artist-card-grid">
+            <div class="artist-portrait-col">
+              <div class="portrait-frame">
+                <img src="./assets/artist-portrait.jpg" alt="Portrait of artist Jyoti Garg" />
+              </div>
+              <h2 id="artist-modal-name" class="artist-name">Jyoti Garg</h2>
+              <p class="artist-disciplines">Pencil · Charcoal · Acrylic · Oil</p>
+
+              <div class="artist-contact-box">
+                <a href="mailto:jyotigarg64@gmail.com" class="contact-link">
+                  <span>✉</span> jyotigarg64@gmail.com
+                </a>
+                <a
+                  href="https://instagram.com/visualjourneywith_jyoti"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="contact-link"
+                >
+                  <span>◎</span> @visualjourneywith_jyoti
+                </a>
+                <div class="qr-mini">
+                  <img src="./assets/instagram-qr.png" alt="Instagram QR Code for @visualjourneywith_jyoti" />
+                  <span>Scan to follow on Instagram</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="artist-statement-col">
+              <span class="plaque-wing">ARTIST STATEMENT</span>
+              <h3>Precision Meets Intuition</h3>
+              <p>
+                I stand at the intersection of structural discipline and creative expression. An Agriculture Engineer by
+                education and an artist by instinct, my work emerges from the dialogue between precision and intuition,
+                logic and emotion.
+              </p>
+              <p>
+                Art has always been a part of my life, though for many years it quietly coexisted with the
+                responsibilities of home and family. Returning to it has felt less like a new beginning and more like
+                rediscovering a long-awaited voice. What once served as a personal refuge has evolved into a purposeful
+                practice.
+              </p>
+              <p>
+                I work across pencil, charcoal, acrylic, and oil, each medium offering a unique way to explore form,
+                texture, mood, and meaning. My engineering background continues to influence my approach, providing a
+                foundation of structure upon which I build layers of creative expression.
+              </p>
+              <p>
+                For me, the canvas is a space of exploration and growth—where observation becomes interpretation and
+                experience transforms into art. I approach every work with curiosity, embracing both discovery and
+                uncertainty as essential parts of the creative journey.
+              </p>
+              <p class="artist-signoff">Forever learning, forever creating.</p>
+
+              <div class="artist-modal-cta">
+                <button id="btn-walk-wing1" class="btn-primary">Walk Down the Gallery →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Floor Map Overlay -->
+      <aside id="map-modal" class="map-modal hidden" role="dialog" aria-modal="true" aria-label="Museum Floor Plan">
+        <div class="inspect-backdrop" id="map-backdrop"></div>
+        <div class="map-card">
+          <div class="map-header">
+            <div>
+              <span class="plaque-wing">ARCHITECTURAL FLOOR PLAN</span>
+              <h3>Navigate the Museum</h3>
+            </div>
+            <button id="btn-close-map" class="modal-close static" aria-label="Close Floor Plan">✕</button>
+          </div>
+          <p class="map-subtitle">Click any room or exhibit pin below to teleport directly there.</p>
+          <div class="map-canvas-wrap">
+            <canvas id="floorplan-canvas" width="760" height="360"></canvas>
+          </div>
+          <div class="map-legend">
+            <span><i class="dot dot-you"></i> Your Position</span>
+            <span><i class="dot dot-wing1"></i> Wing I · Acrylic &amp; Oil</span>
+            <span><i class="dot dot-hero"></i> Centerpiece · Kurukshetra</span>
+            <span><i class="dot dot-wing2"></i> Wing II · Charcoal &amp; Pencil</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Controls Help Modal -->
+      <aside id="help-modal" class="help-modal hidden" role="dialog" aria-modal="true" aria-label="Navigation Controls">
+        <div class="inspect-backdrop" id="help-backdrop"></div>
+        <div class="help-card">
+          <div class="map-header">
+            <div>
+              <span class="plaque-wing">VISITOR GUIDE</span>
+              <h3>Exploring the 3D Gallery</h3>
+            </div>
+            <button id="btn-close-help" class="modal-close static" aria-label="Close Help">✕</button>
+          </div>
+          <ul class="help-list">
+            <li><strong>Walk</strong> — Use <code>W A S D</code> or <code>Arrow Keys</code> (hold <code>Shift</code> to walk briskly).</li>
+            <li><strong>Look Around</strong> — Click and drag anywhere in the gallery to pan your gaze smoothly.</li>
+            <li><strong>Teleport by Floor</strong> — Click any spot on the marble floor to glide gracefully there.</li>
+            <li><strong>Inspect Artwork</strong> — Click any painting or brass plaque to glide up close and read its poem &amp; curatorial note.</li>
+            <li><strong>Guided Tour</strong> — Use <code>[</code> / <code>]</code> or the bottom dock to step from the Atrium through every piece, or press <strong>Auto Tour</strong> for a hands-free stroll.</li>
+            <li><strong>Floor Map</strong> — Press <code>M</code> anytime to view the architectural map and jump to any wing.</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
